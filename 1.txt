@@ -1,0 +1,230 @@
+#include <iostream>
+#include <queue>
+using namespace std;
+struct Node {
+	int key;
+	int val;
+	Node* left;
+	Node* right;
+};
+Node* newNode(int key, int val) {
+	Node* node = new Node();
+	node->key = key;
+	node->val = val;
+	node->left = NULL;
+	node->right = NULL;
+	return node;
+}
+bool search(Node* root, int key) {
+	if (root == NULL) {
+		return false;
+	}
+	else if (root->key == key) {
+		return true;
+	}
+	else if (root->key > key) {
+		return search(root->left, key);
+	}
+	else {
+		return search(root->right, key);
+	}
+}
+Node* searchMin(Node* root) {
+	if (root == NULL) {
+		return NULL;
+	}
+	while (root->left != NULL) {
+		root = root->left;
+	}
+	return root;
+}
+Node* searchMax(Node* root) {
+	if (root == NULL) {
+		return NULL;
+	}
+	while (root->right != NULL) {
+		root = root->right;
+	}
+	return root;
+}
+Node* insert(Node* root, int key, int val) {
+	if (root == NULL) {
+		return newNode(key, val);
+	}
+	else {
+		if (root->key > key) {
+			root->left = insert(root->left, key, val);
+		}
+		else if (root->key < key) {
+			root->right = insert(root->right, key, val);
+		}
+		else {
+			root->val = val;
+		}
+	}
+	return root;
+}
+Node* remove(Node* root, int key) {
+	if (root == NULL) {
+		return NULL;
+	}
+	else if (root->key > key) {
+		root->left = remove(root->left, key);
+	}
+	else if (root->key < key) {
+		root->right = remove(root->right, key);
+	}
+	else {
+		if (root->left == NULL && root->right == NULL) {
+			delete root;
+			return NULL;
+		}
+		else if (root->left != NULL && root->right == NULL) {
+			Node* tmp = root->left;
+			delete root;
+			return tmp;
+		}
+		else if (root->left == NULL && root->right != NULL) {
+			Node* tmp = root->right;
+			delete root;
+			return tmp;
+		}
+		else {
+			Node* max = searchMax(root->left);
+			root->key = max->key;
+			root->val = max->val;
+			root->left = remove(root->left, max->key);
+		}
+	}
+	return root;
+}
+void Central(Node* root) {
+	if (root == NULL) {
+		return;
+	}
+	Central(root->left);
+	cout << root->key << " ";
+	Central(root->right);
+}
+void Straight(Node* root) {
+	if (root == NULL) {
+		return;
+	}
+	cout << root->key << " ";
+	Straight(root->left);
+	Straight(root->right);
+}
+void Reverse(Node* root) {
+	if (root == NULL) {
+		return;
+	}
+	Reverse(root->left);
+	Reverse(root->right);
+	cout << root->key << " ";
+}
+void Width(Node* root) {
+	if (root == NULL) {
+		return;
+	}
+	queue<Node*> q;
+	q.push(root);
+	while (!q.empty()) {
+		Node* first = q.front();
+		q.pop();
+		cout << first->key << " ";
+		if (first->left != NULL) {
+			q.push(first->left);
+		}
+		if (first->right != NULL) {
+			q.push(first->right);
+		}
+	}
+}
+void printTree(Node* root, string prefix = "", bool isLeft = true) {
+	if (root == NULL) {
+		return;
+	}
+	cout << prefix;
+
+	if (isLeft) {
+		cout << "|---";
+	}
+	else {
+		cout << "^---";
+	}
+
+	cout << root->key << endl;
+
+	string newPrefix;
+	if (isLeft) {
+		newPrefix = prefix + "|   ";
+	}
+	else {
+		newPrefix = prefix + "    ";
+	}
+
+	printTree(root->left, newPrefix, true);
+	printTree(root->right, newPrefix, false);
+}
+void Clean(Node* root) {
+	if (root != NULL) {
+		Clean(root->left);
+		Clean(root->right);
+		delete root;
+	}
+}
+int main() {
+	setlocale(LC_ALL, "Russian");
+	Node* root = NULL;
+	cout << "Бинарное дерево поиска:" << endl;
+	root = insert(root, 50, 100);
+	root = insert(root, 30, 60);
+	root = insert(root, 70, 140);
+	root = insert(root, 20, 40);
+	root = insert(root, 40, 80);
+	root = insert(root, 60, 120);
+	root = insert(root, 80, 160);
+	printTree(root);
+	cout << endl;
+	cout << "Поиск элементов:" << endl;
+	cout << "   Поиск 30: ";
+	if (search(root, 30)) {
+		cout << "найден";
+	}
+	else {
+		cout << "не найден";
+	}
+	cout << endl;
+	cout << "   Поиск 10: ";
+	if (search(root, 10)) {
+		cout << "найден";
+	}
+	else {
+		cout << "не найден";
+	}
+	cout << endl;
+	cout << "Поиск минимума и максимума:" << endl;
+	Node* minNode = searchMin(root);
+	Node* maxNode = searchMax(root);
+	cout << "   Минимальный ключ: " << minNode->key << endl;
+	cout << "   Максимальный ключ: " << maxNode->key << endl << endl;
+	cout << "   Центрированный: ";
+	Central(root);
+	cout << endl;
+	cout << "   Прямой: ";
+	Straight(root);
+	cout << endl;
+	cout << "   Обратный: ";
+	Reverse(root);
+	cout << endl;
+	cout << "   Обход в ширину: ";
+	Width(root);
+	cout << endl << endl;
+	cout << "   Удаляем 30 (узел с одним потомком):\n";
+	root = remove(root, 30);
+	printTree(root);
+	cout << endl;
+	Clean(root);
+	root = NULL;
+	return 0;
+}

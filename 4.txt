@@ -1,0 +1,186 @@
+#include <iostream>
+#include <queue>
+#include <ctime>
+using namespace std;
+struct Node {
+	int key;
+	int val;
+	Node* left;
+	Node* right;
+};
+Node* newNode(int key, int val) {
+	Node* node = new Node();
+	node->key = key;
+	node->val = val;
+	node->left = NULL;
+	node->right = NULL;
+	return node;
+}
+bool search(Node* root, int key) {
+	if (root == NULL) {
+		return false;
+	}
+	else if (root->key == key) {
+		return true;
+	}
+	else if (root->key > key) {
+		return search(root->left, key);
+	}
+	else {
+		return search(root->right, key);
+	}
+}
+Node* searchMin(Node* root) {
+	if (root == NULL) {
+		return NULL;
+	}
+	while (root->left != NULL) {
+		root = root->left;
+	}
+	return root;
+}
+Node* searchMax(Node* root) {
+	if (root == NULL) {
+		return NULL;
+	}
+	while (root->right != NULL) {
+		root = root->right;
+	}
+	return root;
+}
+Node* insert(Node* root, int key, int val) {
+	if (root == NULL) {
+		return newNode(key, val);
+	}
+	else {
+		if (root->key > key) {
+			root->left = insert(root->left, key, val);
+		}
+		else if (root->key < key) {
+			root->right = insert(root->right, key, val);
+		}
+		else {
+			root->val = val;
+		}
+	}
+	return root;
+}
+Node* remove(Node* root, int key) {
+	if (root == NULL) {
+		return NULL;
+	}
+	else if (root->key > key) {
+		root->left = remove(root->left, key);
+	}
+	else if (root->key < key) {
+		root->right = remove(root->right, key);
+	}
+	else {
+		if (root->left == NULL && root->right == NULL) {
+			delete root;
+			return NULL;
+		}
+		else if (root->left != NULL && root->right == NULL) {
+			Node* tmp = root->left;
+			delete root;
+			return tmp;
+		}
+		else if(root->left == NULL && root->right != NULL){
+			Node* tmp = root->right;
+			delete root;
+			return tmp;
+		}
+		else {
+			Node* max = searchMax(root->left);
+			root->key = max->key;
+			root->val = max->val;
+			root->left = remove(root->left, max->key);
+		}
+	}
+	return root;
+}
+void Central(Node* root) {
+	if (root == NULL) {
+		return;
+	}
+	Central(root->left);
+	cout << root->key << " ";
+	Central(root->right);
+}
+void Straight(Node* root) {
+	if (root == NULL) {
+		return;
+	}
+	cout << root->key << " ";
+	Straight(root->left);
+	Straight(root->right);
+}
+void Reverse(Node* root) {
+	if (root == NULL) {
+		return;
+	}
+	Reverse(root->left);
+	Reverse(root->right);
+	cout << root->key << " ";
+}
+void Width(Node* root) {
+	if (root == NULL) {
+		return;
+	}
+	queue<Node*> q;
+	q.push(root);
+	while (!q.empty()) {
+		Node* first = q.front();
+		q.pop();
+		cout << first->key << " ";
+		if (first->left != NULL) {
+			q.push(first->left);
+		}
+		if (first->right != NULL) {
+			q.push(first->right);
+		}
+	}
+}
+void Clean(Node* root) {
+	if (root != NULL) {
+		Clean(root->left);
+		Clean(root->right);
+		delete root;
+	}
+}
+int getHeight(Node* root) {
+	if (root == NULL) {
+		return -1;
+	}
+	int leftHeight = getHeight(root->left);
+	int rightHeight = getHeight(root->right);
+	return max(leftHeight, rightHeight) + 1;
+}
+int main() {
+	Node* root = NULL;
+	int N = 100000, h1, h2=-1;
+	unsigned long seed = time(0);
+	int* keys = new int[N];
+	for (int i = 0; i < N; i++) {
+		keys[i] = i*10 + 1;
+	}
+	for (int i = N - 1; i > 0; i--) {
+		seed = seed * 1103515245 + 12345;
+		int j = (seed / 65536) % (i + 1);
+		int temp = keys[i];
+		keys[i] = keys[j];
+		keys[j] = temp;
+	}
+	for (int i = 0; i < N; i++) {
+		root = insert(root, keys[i], 0);
+		h1 = getHeight(root);
+		if (h1 != h2) {
+			cout << "After " << i+1 << " keys, current tree height: " << h1 << endl;
+		}
+		h2 = h1;
+	}
+	cout << "Finale tree height: " << h2 << endl;
+	delete[] keys;
+	Clean(root);
+	return 0;
+}

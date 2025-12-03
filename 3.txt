@@ -1,0 +1,528 @@
+#include <iostream>
+#include <queue>
+using namespace std;
+struct Node {
+	int key;
+	int val;
+	Node* left;
+	Node* right;
+	Node* parent;
+	bool color;
+};
+Node* newNode(int key, int val) {
+	Node* node = new Node();
+	node->key = key;
+	node->val = val;
+	node->left = NULL;
+	node->right = NULL;
+	node->parent = NULL;
+	node->color = 1;
+	return node;
+}
+bool search(Node* root, int key) {
+	if (root == NULL) {
+		return false;
+	}
+	else if (root->key == key) {
+		return true;
+	}
+	else if (root->key > key) {
+		return search(root->left, key);
+	}
+	else {
+		return search(root->right, key);
+	}
+}
+Node* searchMin(Node* root) {
+	if (root == NULL) {
+		return NULL;
+	}
+	while (root->left != NULL) {
+		root = root->left;
+	}
+	return root;
+}
+Node* searchMax(Node* root) {
+	if (root == NULL) {
+		return NULL;
+	}
+	while (root->right != NULL) {
+		root = root->right;
+	}
+	return root;
+}
+bool isRed(Node* node) {
+	if (node == NULL) {
+		return false;
+	}
+	return node->color == 1;
+}
+bool isBlack(Node* node) {
+	return !isRed(node);
+}
+Node* getParent(Node* node) {
+	if (node == NULL) {
+		return NULL;
+	}
+	else {
+		return node->parent;
+	}
+}
+Node* getGrandparent(Node* node) {
+	Node* parent = getParent(node);
+	return getParent(parent);
+}
+Node* getUncle(Node* node) {
+	Node* parent = getParent(node);
+	Node* grandparent = getGrandparent(node);
+	if (grandparent == NULL) {
+		return NULL;
+	}
+	if (parent == grandparent->left) {
+		return grandparent->right;
+	}
+	else {
+		return grandparent->left;
+	}
+}
+Node* getSibling(Node* node) {
+	Node* parent = getParent(node);
+	if (parent == NULL) {
+		return NULL;
+	}
+	if (node == parent->left) {
+		return parent->right;
+	}
+	else {
+		return parent->left;
+	}
+}
+void setRed(Node* node) {
+	if (node != NULL) {
+		node->color = 1;
+	}
+}
+void setBlack(Node* node) {
+	if (node != NULL) {
+		node->color = 0;
+	}
+}
+void swapColors(Node* a, Node* b) {
+	if (a != NULL && b != NULL) {
+		bool temp = a->color;
+		a->color = b->color;
+		b->color = temp;
+	}
+}
+Node* rotateRight(Node* root, Node* node) {
+	if (node == NULL || node->left == NULL) {
+		return root;
+	}
+	Node* rot = node->left;
+	Node* parent = node->parent;
+	node->left = rot->right;
+	if (rot->right != NULL) {
+		rot->right->parent = node;
+	}
+	rot->right = node;
+	node->parent = rot;
+	rot->parent = parent;
+	if (parent != NULL) {
+		if (parent->left == node) {
+			parent->left = rot;
+		}
+		else {
+			parent->right = rot;
+		}
+	}
+	else {
+		root = rot;
+	}
+	return root;
+}
+
+Node* rotateLeft(Node* root, Node* node) {
+	if (node == NULL || node->right == NULL) {
+		return root;
+	}
+	Node* rot = node->right;
+	Node* parent = node->parent;
+	node->right = rot->left;
+	if (rot->left != NULL) {
+		rot->left->parent = node;
+	}
+	rot->left = node;
+	node->parent = rot;
+	rot->parent = parent;
+	if (parent != NULL) {
+		if (parent->left == node) {
+			parent->left = rot;
+		}
+		else {
+			parent->right = rot;
+		}
+	}
+	else {
+		root = rot;
+	}
+	return root;
+}
+Node* insert(Node* root, int key, int val) {
+	if (root == NULL) {
+		Node* new_node = newNode(key, val);
+		new_node->color = 0;
+		return new_node;
+	}
+	Node* current = root;
+	Node* parent = NULL;
+	while (current != NULL) {
+		parent = current;
+		if (key < current->key) {
+			current = current->left;
+		}
+		else if (key > current->key) {
+			current = current->right;
+		}
+		else {
+			current->val = val;
+			return root;
+		}
+	}
+	Node* new_node = newNode(key, val);
+	new_node->parent = parent;
+	if (key < parent->key) {
+		parent->left = new_node;
+	}
+	else {
+		parent->right = new_node;
+	}
+	Node* node = new_node;
+	while (node != root && node->parent != NULL && node->parent->color == 1) {
+		Node* parent = node->parent;
+		Node* grandparent = parent->parent;
+		if (grandparent == NULL) {
+			break;
+		}
+		if (parent == grandparent->left) {
+			Node* uncle = grandparent->right;
+			if (uncle != NULL && uncle->color == 1) {
+				parent->color = 0;
+				uncle->color = 0;
+				grandparent->color = 1;
+				node = grandparent;
+			}
+			else {
+				if (node == parent->right) {
+					node = parent;
+					root = rotateLeft(root, node);
+					parent = node->parent;
+					grandparent = parent->parent;
+				}
+				parent->color = 0;
+				grandparent->color = 1;
+				root = rotateRight(root, grandparent);
+			}
+		}
+		else {
+			Node* uncle = grandparent->left;
+			if (uncle != NULL && uncle->color == 1) {
+				parent->color = 0;
+				uncle->color = 0;
+				grandparent->color = 1;
+				node = grandparent;
+			}
+			else {
+				if (node == parent->left) {
+					node = parent;
+					root = rotateRight(root, node);
+					parent = node->parent;
+					grandparent = parent->parent;
+				}
+				parent->color = 0;
+				grandparent->color = 1;
+				root = rotateLeft(root, grandparent);
+			}
+		}
+	}
+	root->color = 0;
+	return root;
+}
+Node* remove(Node* root, int key) {
+	Node* del = root;
+	while (del != NULL && del->key != key) {
+		if (key < del->key) {
+			del = del->left;
+		}
+		else {
+			del = del->right;
+		}
+	}
+	if (del == NULL) {
+		return root;
+	}
+	Node* rem = del;
+	Node* swi = NULL;
+	bool remColor = rem->color;
+	if (del->left == NULL) {
+		swi = del->right;
+		if (del->parent == NULL) {
+			root = del->right;
+		}
+		else if (del == del->parent->left) {
+			del->parent->left = del->right;
+		}
+		else {
+			del->parent->right = del->right;
+		}
+		if (del->right != NULL) {
+			del->right->parent = del->parent;
+		}
+	}
+	else if (del->right == NULL) {
+		swi = del->left;
+		if (del->parent == NULL) {
+			root = del->left;
+		}
+		else if (del == del->parent->left) {
+			del->parent->left = del->left;
+		}
+		else {
+			del->parent->right = del->left;
+		}
+		if (del->left != NULL) {
+			del->left->parent = del->parent;
+		}
+	}
+	else {
+		rem = del->right;
+		while (rem->left != NULL) {
+			rem = rem->left;
+		}
+		remColor = rem->color;
+		swi = rem->right;
+		if (rem->parent == del) {
+			if (swi != NULL) {
+				swi->parent = rem;
+			}
+		}
+		else {
+			if (rem->parent->left == rem) {
+				rem->parent->left = rem->right;
+			}
+			else {
+				rem->parent->right = rem->right;
+			}
+			if (rem->right != NULL) {
+				rem->right->parent = rem->parent;
+			}
+
+			rem->right = del->right;
+			if (rem->right != NULL) {
+				rem->right->parent = rem;
+			}
+		}
+		if (del->parent == NULL) {
+			root = rem;
+		}
+		else if (del == del->parent->left) {
+			del->parent->left = rem;
+		}
+		else {
+			del->parent->right = rem;
+		}
+		rem->parent = del->parent;
+
+		rem->left = del->left;
+		if (rem->left != NULL) {
+			rem->left->parent = rem;
+		}
+		rem->color = del->color;
+	}
+	delete del;
+	if (remColor == 0) {
+		while (swi != root && (swi == NULL || swi->color == 0)) {
+			if (swi == swi->parent->left) {
+				Node* bro = swi->parent->right;
+				if (bro != NULL && bro->color == 1) {
+					bro->color = 0;
+					swi->parent->color = 1;
+					root = rotateLeft(root, swi->parent);
+					bro = swi->parent->right;
+				}
+
+				if (bro != NULL && (bro->left == NULL || bro->left->color == 0) && (bro->right == NULL || bro->right->color == 0)) {
+					bro->color = 1;
+					swi = swi->parent;
+				}
+				else {
+					if (bro != NULL && (bro->right == NULL || bro->right->color == 0)) {
+						if (bro->left != NULL) {
+							bro->left->color = 0;
+						}
+						bro->color = 1;
+						root = rotateRight(root, bro);
+						bro = swi->parent->right;
+					}
+					if (bro != NULL) {
+						bro->color = swi->parent->color;
+						swi->parent->color = 0;
+						if (bro->right != NULL) {
+							bro->right->color = 0;
+						}
+						root = rotateLeft(root, swi->parent);
+					}
+					swi = root;
+				}
+			}
+			else {
+				Node* bro = swi->parent->left;
+				if (bro != NULL && bro->color == 1) {
+					bro->color = 0;
+					swi->parent->color = 1;
+					root = rotateRight(root, swi->parent);
+					bro = swi->parent->left;
+				}
+
+				if (bro != NULL && (bro->right == NULL || bro->right->color == 0) && (bro->left == NULL || bro->left->color == 0)) {
+					bro->color = 1;
+					swi = swi->parent;
+				}
+				else {
+					if (bro != NULL && (bro->left == NULL || bro->left->color == 0)) {
+						if (bro->right != NULL) {
+							bro->right->color = 0;
+						}
+						bro->color = 1;
+						root = rotateLeft(root, bro);
+						bro = swi->parent->left;
+					}
+					if (bro != NULL) {
+						bro->color = swi->parent->color;
+						swi->parent->color = 0;
+						if (bro->left != NULL) {
+							bro->left->color = 0;
+						}
+						root = rotateRight(root, swi->parent);
+					}
+					swi = root;
+				}
+			}
+		}
+
+		if (swi != NULL) {
+			swi->color = 0;
+		}
+	}
+	return root;
+}
+void Central(Node* root) {
+	if (root == NULL) {
+		return;
+	}
+	Central(root->left);
+	cout << root->key << " ";
+	Central(root->right);
+}
+void Straight(Node* root) {
+	if (root == NULL) {
+		return;
+	}
+	cout << root->key << " ";
+	Straight(root->left);
+	Straight(root->right);
+}
+void Reverse(Node* root) {
+	if (root == NULL) {
+		return;
+	}
+	Reverse(root->left);
+	Reverse(root->right);
+	cout << root->key << " ";
+}
+void Width(Node* root) {
+	if (root == NULL) {
+		return;
+	}
+	queue<Node*> q;
+	q.push(root);
+	while (!q.empty()) {
+		Node* first = q.front();
+		q.pop();
+		cout << first->key << " ";
+		if (first->left != NULL) {
+			q.push(first->left);
+		}
+		if (first->right != NULL) {
+			q.push(first->right);
+		}
+	}
+}
+void Clean(Node* root) {
+	if (root != NULL) {
+		Clean(root->left);
+		Clean(root->right);
+		delete root;
+	}
+}
+void printTree(Node* root, string prefix = "", bool isLeft = true) {
+	if (root == NULL) {
+		return;
+	}
+	cout << prefix;
+	if (isLeft) {
+		cout << "|---";
+	}
+	else {
+		cout << "^---";
+	}
+	cout << root->key << "(";
+	if (root->color == 1) {
+		cout << "R";
+	}
+	else {
+		cout << "B";
+	}
+	cout << ")" << endl;
+	string newPrefix;
+	if (isLeft) {
+		newPrefix = prefix + "|   ";
+	}
+	else {
+		newPrefix = prefix + "    ";
+	}
+	printTree(root->left, newPrefix, true);
+	printTree(root->right, newPrefix, false);
+}
+int main() {
+	setlocale(LC_ALL, "Russian");
+	Node* root = NULL;
+
+	cout << "Красно-черное дерево" << endl;
+	root = insert(root, 10, 100);
+	root = insert(root, 20, 200);
+	root = insert(root, 30, 300);
+	root = insert(root, 15, 150);
+	root = insert(root, 25, 250);
+	printTree(root);
+	cout << endl;
+	cout << "   Центрированный: ";
+	Central(root);
+	cout << endl;
+	cout << "   Прямой: ";
+	Straight(root);
+	cout << endl;
+	cout << "   Обратный: ";
+	Reverse(root);
+	cout << endl;
+	cout << "   Удаляем 15:\n";
+	root = remove(root, 15);
+	printTree(root);
+	cout << endl;
+	cout << "   Удаляем 30:\n";
+	root = remove(root, 30);
+	printTree(root);
+	cout << endl;
+	Clean(root);
+	root = NULL;
+	return 0;
+}
